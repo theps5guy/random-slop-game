@@ -40,8 +40,11 @@ namespace HorrorTag.Horror
             float k = 1f;
             if (on && Battery < lowThreshold)
                 k = Random.value < 0.15f ? 0.2f : Mathf.Lerp(0.4f, 1f, Battery / lowThreshold);
-            spot.enabled = on;
-            spot.intensity = maxIntensity * k;
+            if (spot != null)
+            {
+                spot.enabled = on;
+                spot.intensity = maxIntensity * k;
+            }
         }
 
         public void AddBattery(float amount) { Battery = Mathf.Clamp01(Battery + amount); }
