@@ -14,6 +14,11 @@ namespace HorrorTag.Net
         {
             if (!PhotonNetwork.InRoom) { Debug.LogWarning("PlayerSpawner: not in a room. Use GameNetwork with Offline Test Mode, or start from the Lobby scene."); return; }
             var rig = GorillaLocomotion.Instance;
+            if (rig == null)
+            {
+                Debug.LogError("PlayerSpawner: GorillaLocomotion is missing from the PlayerRig.");
+                return;
+            }
             if (spawnPoints != null && spawnPoints.Length > 0)
             {
                 var sp = spawnPoints[(PhotonNetwork.LocalPlayer.ActorNumber - 1) % spawnPoints.Length];
