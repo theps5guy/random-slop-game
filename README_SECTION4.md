@@ -27,7 +27,7 @@ This section adds a first playable version of progression and menus that connect
    - Jump strength: 0.6–1.3.
 5. Create a Cosmetic Catalog: **Assets > Create > HorrorTag > Cosmetic Catalog**. Add cosmetic entries with unique IDs, display names, coin prices, and tint colors.
 6. Add `CosmeticShop` to your shop panel. Assign the catalog, button array, label array, balance label, and status label. Connect your Buy, Equip, and Clear buttons to the matching public methods.
-7. Optional: call `LocalPlayerSafety.Instance.LoadCurrentRoomPreferences()` after joining a room. Wire player-list buttons to `SetBlocked(actorNumber, true/false)`, `SetMuted(actorNumber, true/false)`, and `SubmitReport(actorNumber, reason)`.
+7. Wire player-list buttons to `SetBlocked(actorNumber, true/false)`, `SetMuted(actorNumber, true/false)`, and `SubmitReport(actorNumber, reason)`. Call `RefreshAll()` after rebuilding the player list if you need to re-apply this room's local block visibility.
 
 ## Important integration limits
 
