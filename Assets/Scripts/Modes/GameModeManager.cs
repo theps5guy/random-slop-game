@@ -28,7 +28,7 @@ namespace HorrorTag.Modes
 
         [Min(30f)] public float roundDuration = 180f;
         [Min(0f)] public float startDelay = 8f;
-        [Min(0.5f)] public float validTagDistance = 2.2f;
+        [Min(0.2f)] public float validTagDistance = 0.8f;
 
         public GameModeType Mode { get; private set; }
         public bool IsRunning { get; private set; }
@@ -37,6 +37,7 @@ namespace HorrorTag.Modes
 
         readonly HashSet<int> infected = new HashSet<int>();
         bool finished;
+        bool startRequested;
 
         void Awake()
         {
@@ -108,6 +109,7 @@ namespace HorrorTag.Modes
 
         void BeginWhenReady()
         {
+            if (startRequested || GetDouble(StartedKey) > 0) return;
             if (PhotonNetwork.CurrentRoom.PlayerCount < 2)
             {
                 SetStatus("Waiting for at least 2 players...");
@@ -115,6 +117,7 @@ namespace HorrorTag.Modes
             }
 
             int first = PhotonNetwork.PlayerList[UnityEngine.Random.Range(0, PhotonNetwork.PlayerList.Length)].ActorNumber;
+            startRequested = true;
             double start = PhotonNetwork.Time + startDelay;
             var props = new Hashtable
             {
@@ -189,7 +192,7 @@ namespace HorrorTag.Modes
             var source = FindAvatar(sourceActor);
             var target = FindAvatar(targetActor);
             if (source == null || target == null) return;
-            if (Vector3.Distance(source.HeadPosition, target.HeadPosition) > validTagDistance) return;
+            if (!IsWithinTagRange(source, target)) return;
 
             if (Mode == GameModeType.Tag)
             {
@@ -206,6 +209,45 @@ namespace HorrorTag.Modes
                     { ItKey, targetActor }
                 });
                 SetStatus(Mode == GameModeType.Infection ? "Another player joined the infected team!" : "A hider was found!");
+            }
+        }
+
+        bool IsWithinTagRange(NetworkAvatar source, NetworkAvatar target)
+        {
+            float limitSq = validTagDistance * validTagDistance;
+            Transform[] hands = { source.leftHandVisual, source.rightHandVisual };
+            Transform[] targetParts = { target.headVisual, target.leftHandVisual, target.rightHandVisual };
+            foreach (var hand in hands)
+            {
+                if (hand == null) continue;
+                foreach (var part in targetParts)
+                    if (part != null && (hand.position - part.position).sqrMagnitude <= limitSq)
+                        return true;
+            }
+            return false;
+        }
+
+        public override void OnPlayerLeftRoom(Player other)
+        {
+            if (!PhotonNetwork.IsMasterClient || PhotonNetwork.CurrentRoom == null) return;
+
+            infected.Remove(other.ActorNumber);
+            var remaining = PhotonNetwork.PlayerList;
+
+            if (Mode == GameModeType.Tag && ItActor == other.ActorNumber && remaining.Length > 0)
+            {
+                int nextIt = remaining[UnityEngine.Random.Range(0, remaining.Length)].ActorNumber;
+                PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { ItKey, nextIt } });
+            }
+
+            if ((Mode == GameModeType.Infection || Mode == GameModeType.HideAndSeek) &&
+                infected.Count == 0 && remaining.Length > 0)
+                infected.Add(remaining[UnityEngine.Random.Range(0, remaining.Length)].ActorNumber);
+
+            if (Mode == GameModeType.Infection || Mode == GameModeType.HideAndSeek)
+            {
+                string packed = string.Join(",", infected.OrderBy(x => x).Select(x => x.ToString()).ToArray());
+                PhotonNetwork.CurrentRoom.SetCustomProperties(new Hashtable { { InfectedKey, packed } });
             }
         }
 
