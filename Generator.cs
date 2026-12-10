@@ -1,0 +1,64 @@
+using Photon.Pun;
+using UnityEngine;
+using HorrorTag.Core;
+
+namespace HorrorTag.Horror
+{
+    /// Spend team Fuses to switch a power group ON (doors unlock, lights turn on).
+    /// Set Fuses Needed = 0 to make it a simple power switch.
+    /// Starting it is LOUD: monsters will come to investigate.
+    [RequireComponent(typeof(PhotonView))]
+    public class Generator : MonoBehaviourPun, IInteractable
+    {
+        public string powerGroup = "main";
+        public int fusesNeeded = 2;
+        public Renderer indicator;
+        public AudioSource hum;                 // looping sound, plays while running
+        public AudioClip startClip, deniedClip;
+
+        public bool IsPowered => ObjectiveManager.IsPowered(powerGroup);
+        public string Prompt => IsPowered ? "Running" : (fusesNeeded > 0 ? "Needs " + fusesNeeded + " fuses" : "Switch on");
+        public bool CanInteract() { return !IsPowered; }
+
+        void OnEnable() { ObjectiveManager.Changed += Refresh; }
+        void OnDisable() { ObjectiveManager.Changed -= Refresh; }
+        void Start() { Refresh(); }
+
+        void Refresh()
+        {
+            if (indicator != null) indicator.material.color = IsPowered ? Color.green : Color.red;
+            if (hum != null) { if (IsPowered && !hum.isPlaying) hum.Play(); else if (!IsPowered) hum.Stop(); }
+        }
+
+        public void Interact()
+        {
+            photonView.RPC(nameof(RPC_Request), RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber);
+        }
+
+        [PunRPC]
+        void RPC_Request(int actor)
+        {
+            var om = ObjectiveManager.Instance;
+            if (om != null && om.ServerTryPower(powerGroup, fusesNeeded))
+                photonView.RPC(nameof(RPC_Started), RpcTarget.All);
+            else
+            {
+                var p = PhotonNetwork.CurrentRoom.GetPlayer(actor);
+                if (p != null) photonView.RPC(nameof(RPC_Denied), p);
+            }
+        }
+
+        [PunRPC]
+        void RPC_Started()
+        {
+            if (startClip != null) AudioSource.PlayClipAtPoint(startClip, transform.position, HorrorIntensity.LoudSfx);
+            NoiseSystem.Emit(transform.position, 1f);
+        }
+
+        [PunRPC]
+        void RPC_Denied()
+        {
+            if (deniedClip != null) AudioSource.PlayClipAtPoint(deniedClip, transform.position, HorrorIntensity.LoudSfx);
+        }
+    }
+}

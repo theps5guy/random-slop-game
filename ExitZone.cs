@@ -1,0 +1,73 @@
+using System.Collections.Generic;
+using Photon.Pun;
+using Photon.Realtime;
+using UnityEngine;
+using HorrorTag.Movement;
+using HorrorTag.Net;
+
+namespace HorrorTag.Horror
+{
+    /// An escape area (BoxCollider with Is Trigger around it + a PhotonView).
+    /// Each exit has its own requirements, so a map can have several escape routes.
+    /// The team wins when ANY open exit has every player who isn't downed inside it.
+    [RequireComponent(typeof(PhotonView))]
+    public class ExitZone : MonoBehaviourPunCallbacks
+    {
+        public static readonly List<ExitZone> All = new List<ExitZone>();
+
+        public Collider zone;
+        public int requiredKeyLevel = 0;
+        public string requiredPowerGroup = "";
+        public int requiredEvidence = 0;
+
+        readonly HashSet<int> inside = new HashSet<int>();
+        bool wasInside;
+
+        void Start() { All.Add(this); }
+        void OnDestroy() { All.Remove(this); }
+
+        public bool IsOpen()
+        {
+            var o = ObjectiveManager.Instance;
+            if (o == null) return false;
+            return o.KeyLevel >= requiredKeyLevel && o.Evidence >= requiredEvidence && ObjectiveManager.IsPowered(requiredPowerGroup);
+        }
+
+        public static bool AnyOpen()
+        {
+            foreach (var z in All) if (z.IsOpen()) return true;
+            return false;
+        }
+
+        void Update()
+        {
+            var loco = GorillaLocomotion.Instance;
+            if (loco == null || zone == null || !PhotonNetwork.InRoom) return;
+            bool now = zone.bounds.Contains(loco.head.position);
+            if (now == wasInside) return;
+            wasInside = now;
+            photonView.RPC(nameof(RPC_Inside), RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber, now);
+        }
+
+        [PunRPC]
+        void RPC_Inside(int actor, bool isInside)
+        {
+            if (isInside) inside.Add(actor); else inside.Remove(actor);
+        }
+
+        public override void OnPlayerLeftRoom(Player p) { inside.Remove(p.ActorNumber); }
+
+        /// Master only.
+        public bool AllLiveInside()
+        {
+            int live = 0;
+            foreach (var p in PlayerState.All)
+            {
+                if (p.IsDown) continue;
+                live++;
+                if (!inside.Contains(p.photonView.OwnerActorNr)) return false;
+            }
+            return live > 0;
+        }
+    }
+}
