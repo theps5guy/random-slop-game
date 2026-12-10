@@ -268,8 +268,11 @@ namespace HorrorTag.Modes
         }
 
         [PunRPC]
-        void RPC_Finish(string message)
+        void RPC_Finish(string message, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             IsRunning = false;
             finished = true;
             SetStatus(message);
