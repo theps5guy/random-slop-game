@@ -129,8 +129,17 @@ namespace HorrorTag.Modes
 
         public override void OnPlayerEnteredRoom(Player newPlayer)
         {
-            // Social rooms stay open. Active rounds do not silently restart for late joiners.
-            if (Mode == GameModeType.Social) SetStatus("A player joined.");
+            // Start the round once the room reaches two players. Active rounds do not restart for late joiners.
+            if (Mode == GameModeType.Social)
+            {
+                SetStatus("A player joined.");
+                return;
+            }
+
+            if (PhotonNetwork.IsMasterClient && Mode != GameModeType.Horror &&
+                Mode != GameModeType.Social && GetDouble(StartedKey) <= 0 &&
+                PhotonNetwork.CurrentRoom.PlayerCount >= 2)
+                BeginWhenReady();
         }
 
         public override void OnMasterClientSwitched(Player newMasterClient)
