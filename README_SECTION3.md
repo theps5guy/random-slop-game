@@ -1,17 +1,17 @@
 # Horror Tag VR — Section 3 of 5
 ## Monster AI and Abandoned Facility setup
 
-This section completes the missing AI controller used by `ProceduralMotion` and `TensionAudio`. The original Section 3 files are currently at the `Assets/Scripts` root in this repository; `MonsterBrain.cs` is in `Assets/Scripts/AI`. Unity compiles scripts across these folders normally.
+This section completes the missing AI controller used by `ProceduralMotion` and `TensionAudio`. All Section 3 scripts are organized in `Assets/Scripts/AI`.
 
 ## Included AI scripts
 
 | Script | Purpose |
 |---|---|
-| `MonsterProfile.cs` | Per-monster movement, senses, fairness, searching, and ability settings |
+| `AI/MonsterProfile.cs` | Per-monster movement, senses, fairness, searching, and ability settings |
 | `AI/MonsterBrain.cs` | Master-client AI state machine: patrol, hear noise, investigate, chase, search, check lockers, recover |
-| `ProceduralMotion.cs` | Lightweight procedural body/limb movement |
-| `SafeZone.cs` | Keeps monsters from targeting players in protected spawn areas |
-| `TensionAudio.cs` | Local heartbeat/drone intensity and gentle controller haptics |
+| `AI/ProceduralMotion.cs` | Lightweight procedural body/limb movement |
+| `AI/SafeZone.cs` | Keeps monsters from targeting players in protected spawn areas |
+| `AI/TensionAudio.cs` | Local heartbeat/drone intensity and gentle controller haptics |
 
 ## Required Unity packages
 
