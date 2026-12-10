@@ -67,8 +67,11 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Event(int type, int pointIdx, int clipIdx, float dur)
+        void RPC_Event(int type, int pointIdx, int clipIdx, float dur, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             switch (type)
             {
                 case 0: LightEvents.RaiseFlicker(dur); break;
