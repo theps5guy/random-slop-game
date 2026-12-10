@@ -38,14 +38,16 @@ namespace HorrorTag.Horror
         {
             int type = Random.Range(0, 4);   // 0 flicker, 1 distant sound, 2 door slam, 3 blackout
             if (type == 3 && HorrorIntensity.RoomLevel == HorrorLevel.Gentle) type = 0;
-            if (type == 1 && (soundPoints.Length == 0 || distantSounds.Length == 0)) type = 0;
+            int soundPointCount = soundPoints == null ? 0 : soundPoints.Length;
+            int soundClipCount = distantSounds == null ? 0 : distantSounds.Length;
+            if (type == 1 && (soundPointCount == 0 || soundClipCount == 0)) type = 0;
             if (type == 2 && !TrySlamDoor()) type = 0;
             if (type == 2) return;
 
             float dur = type == 3 ? Random.Range(4f, 7f) : Random.Range(2f, 4f);
             photonView.RPC(nameof(RPC_Event), RpcTarget.All, type,
-                           soundPoints.Length > 0 ? Random.Range(0, soundPoints.Length) : 0,
-                           distantSounds.Length > 0 ? Random.Range(0, distantSounds.Length) : 0, dur);
+                           soundPointCount > 0 ? Random.Range(0, soundPointCount) : 0,
+                           soundClipCount > 0 ? Random.Range(0, soundClipCount) : 0, dur);
         }
 
         bool TrySlamDoor()
@@ -71,7 +73,11 @@ namespace HorrorTag.Horror
             {
                 case 0: LightEvents.RaiseFlicker(dur); break;
                 case 1:
-                    AudioSource.PlayClipAtPoint(distantSounds[clipIdx], soundPoints[pointIdx].position, HorrorIntensity.LoudSfx);
+                    if (distantSounds != null && soundPoints != null &&
+                        clipIdx >= 0 && clipIdx < distantSounds.Length &&
+                        pointIdx >= 0 && pointIdx < soundPoints.Length &&
+                        distantSounds[clipIdx] != null && soundPoints[pointIdx] != null)
+                        AudioSource.PlayClipAtPoint(distantSounds[clipIdx], soundPoints[pointIdx].position, HorrorIntensity.LoudSfx);
                     break;
                 case 3: LightEvents.RaiseBlackout(dur); break;
             }
