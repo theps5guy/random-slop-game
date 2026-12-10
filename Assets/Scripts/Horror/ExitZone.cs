@@ -22,6 +22,8 @@ namespace HorrorTag.Horror
 
         readonly HashSet<int> inside = new HashSet<int>();
         bool wasInside;
+        float nextInsideSync;
+        public float insideSyncInterval = 0.5f;
 
         void Start() { All.Add(this); }
         void OnDestroy() { All.Remove(this); }
@@ -44,8 +46,9 @@ namespace HorrorTag.Horror
             var loco = GorillaLocomotion.Instance;
             if (loco == null || zone == null || !PhotonNetwork.InRoom) return;
             bool now = zone.bounds.Contains(loco.head.position);
-            if (now == wasInside) return;
+            if (now == wasInside && (!now || Time.time < nextInsideSync)) return;
             wasInside = now;
+            nextInsideSync = Time.time + Mathf.Max(0.2f, insideSyncInterval);
             photonView.RPC(nameof(RPC_Inside), RpcTarget.MasterClient, PhotonNetwork.LocalPlayer.ActorNumber, now);
         }
 
@@ -76,7 +79,7 @@ namespace HorrorTag.Horror
             int live = 0;
             foreach (var p in PlayerState.All)
             {
-                if (p.IsDown) continue;
+                if (p == null || p.photonView == null || p.IsDown) continue;
                 live++;
                 if (!inside.Contains(p.photonView.OwnerActorNr)) return false;
             }
