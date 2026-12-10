@@ -1,6 +1,7 @@
 using System;
 using Photon.Pun;
 using UnityEngine;
+using HorrorTag.Net;
 
 namespace HorrorTag.Horror
 {
@@ -27,12 +28,31 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Request(int actor)
+        void RPC_Request(int actor, PhotonMessageInfo info)
         {
-            if (taken) return;                 // someone was a split second faster
+            if (!PhotonNetwork.IsMasterClient || taken || !ValidRequest(actor, info)) return;
+            var player = FindPlayer(actor);
+            var avatar = player != null ? player.GetComponent<NetworkAvatar>() : null;
+            if (player == null || player.IsDown || player.IsHidden || avatar == null ||
+                Vector3.Distance(avatar.HeadPosition, transform.position) > 2.5f) return;
+
             taken = true;
             if (ObjectiveManager.Instance != null) ObjectiveManager.Instance.ServerAddItem(item);
             photonView.RPC(nameof(RPC_Collected), RpcTarget.AllBuffered, actor);
+        }
+
+        bool ValidRequest(int actor, PhotonMessageInfo info)
+        {
+            return PhotonNetwork.OfflineMode ||
+                   (info.Sender != null && info.Sender.ActorNumber == actor &&
+                    PhotonNetwork.CurrentRoom != null && PhotonNetwork.CurrentRoom.GetPlayer(actor) != null);
+        }
+
+        static PlayerState FindPlayer(int actor)
+        {
+            foreach (var p in PlayerState.All)
+                if (p != null && p.photonView != null && p.photonView.OwnerActorNr == actor) return p;
+            return null;
         }
 
         [PunRPC]
