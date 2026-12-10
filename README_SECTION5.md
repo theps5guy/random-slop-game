@@ -31,7 +31,7 @@ Recommended scene names:
 2. For each non-horror map scene, add a GameObject named `GameModeManager`. Add a **PhotonView** and the `GameModeManager` component to it. Set the round duration and start delay.
 3. For Horror scenes, keep the existing `RoundManager`. Do not use the non-horror manager to run the Horror escape mode.
 4. For Infection, Tag, and Hide & Seek scenes, disable/remove the `RoundManager` from that scene. `GameModeManager` disables it automatically at runtime, but removing it avoids duplicate scene setup.
-5. On the local PlayerRig's left and right hand anchors, add a small SphereCollider (Is Trigger) and `ModeTagTrigger`. Keep the radius around 0.12–0.18 m. The hand objects must be able to detect the remote avatar colliders.
+5. On the local PlayerRig's left and right hand anchors, add `ModeTagTrigger` (one per hand). Assign the matching hand Transform to `Local Hand`; set Contact Radius around 0.18 m. The updated script checks synchronized avatar head/hand positions directly, so you do not need colliders on avatar meshes.
 6. Create a `MapProfile` asset: **Assets > Create > HorrorTag > Map Profile**. Set its scene name exactly as shown in Build Settings, theme, atmosphere, and available modes.
 7. Add `MapSceneSetup` to each map scene and assign its profile. Add the scene to **File > Build Settings**.
 8. Optional menu: add `MapMatchButton` to a UI object, assign a profile and mode, and connect a Unity Button to `QuickMatch` or `CreatePrivate`.
@@ -85,5 +85,5 @@ Every playable map scene needs:
 - [ ] Hide & Seek converts tagged hiders into seekers.
 - [ ] Social room does not start a timed round.
 - [ ] Two clients see consistent mode status and round result.
-- [ ] Players cannot tag from across the map.
+- [ ] Players cannot tag from across the map; the master checks synchronized hand-to-avatar contact.
 - [ ] All map scenes load on Quest and maintain the target frame rate.
