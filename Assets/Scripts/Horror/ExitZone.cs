@@ -58,7 +58,13 @@ namespace HorrorTag.Horror
             if (!PhotonNetwork.OfflineMode &&
                 (info.Sender == null || info.Sender.ActorNumber != actor)) return;
 
-            // Trust the synchronized avatar position, not the client's claimed inside/outside flag.
+            // A player can always remove themselves; claiming to be inside requires server-side position validation.
+            if (!isInside)
+            {
+                inside.Remove(actor);
+                return;
+            }
+
             foreach (var player in PlayerState.All)
             {
                 if (player == null || player.photonView == null ||
