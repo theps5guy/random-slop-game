@@ -12,7 +12,7 @@
 ## Engine choice
 - **Unity 2022.3 LTS** (URP, Android/IL2CPP/ARM64). Most Quest games and Gorilla Tag-style games use it, and it has the most tutorials and the best Quest tooling.
 - **Meta XR Core SDK** for headset, controllers, and (later) store purchases.
-- **Photon Fusion 2 (Shared Mode)** for multiplayer. It has a free tier and is simple for beginners (used in Section 2).
+- **Photon PUN2** for multiplayer, matching the actual Section 2–5 code. PUN2 is in maintenance mode, so plan a migration before a large public release.
 - **Unity NavMesh (AI Navigation package)** for monster pathfinding (Section 3).
 
 ## Architecture
@@ -51,19 +51,20 @@ Later sections add: Net/ (Photon), Horror/ (flashlight, doors, objectives), AI/ 
 **Tuning knobs** (on `GorillaLocomotion`): `jumpMultiplier` (stronger/weaker jumps), `maxJumpSpeed`, `handRadius`, `releaseDistance` (if hands feel too sticky, lower it; too slippery, raise it).
 
 ## Status tracker
-**Done in Section 1 (code written, NOT yet run):**
-- Arm locomotion: planting, pushing, jumping, wall push, climbing
-- Body collision sweep, snap/smooth turning, teleport helper
-- Surface tags + hand-touch event for audio (audio itself comes in Section 2)
-- Saved comfort settings (turn mode, angle, speed, jump strength, vignette flag)
-- Horror intensity dial (Gentle / Normal / Intense) used by later systems
+**Written across Sections 1–5 (code written, NOT yet compiled or run):**
+- Section 1: arm-swing locomotion, body collision, snap/smooth turning, surface tags, saved comfort and horror settings.
+- Section 2: Photon PUN2 matchmaking, player avatars/state, flashlight, doors, pickups, generators, hiding, objectives, exits, and round flow.
+- Section 3: NavMesh monster AI, patrol/investigate/chase/search, hiding-spot checks, safe zones, procedural motion, and tension audio.
+- Section 4: local XP/levels/coins, settings UI bridge, earnable cosmetic catalog/shop, and local block/mute/report integration hooks.
+- Section 5: Infection, Tag, Hide & Seek, Social mode identity, map profiles/atmosphere, matchmaking UI bridge, and Quest performance defaults.
+- All scripts are organized under `Assets/Scripts` in the repository.
 
 **Honest limits:**
 - I cannot run Unity or a Quest. This code is **untested on a headset**. Expect to tune the feel and fix small compile errors. Send me any console error text and I'll fix it.
 - Not in Section 1: vignette visuals (flag exists, effect is in Section 4 with the settings menu), hand visuals/models, bare-hand tracking (Gorilla Tag-style games use controllers; I recommend skipping hand tracking), settings menu UI.
 - Walking physically into a wall in real life can push your head past it (body collider follows the head). A fade-out safety is planned for Section 2.
 
-**Not started:** Sections 2 to 5.
+**Still required:** create the actual Unity scenes, prefabs, maps, monster/player models, animations, audio, NavMeshes, and UI; configure Meta XR and Photon; then compile and test on Quest. Sections 2–5 have code and setup guides, but they are not verified builds.
 
 ## Things to know before you launch
 - **Age:** Meta's Quest accounts and store rules limit young users (check Meta's current policy; as I understand it under-10 accounts aren't allowed). Your real audience on Quest is likely 10+, so check the Horizon Store age-rating requirements early.
