@@ -12,7 +12,8 @@ namespace HorrorTag.Modes
         public Transform localHand;
         [Min(0.05f)] public float contactRadius = 0.18f;
 
-        readonly HashSet<int> touchingActors = new HashSet<int>();
+        HashSet<int> touchingActors = new HashSet<int>();
+        HashSet<int> nextTouchingActors = new HashSet<int>();
 
         void Awake()
         {
@@ -28,7 +29,7 @@ namespace HorrorTag.Modes
                 return;
             }
 
-            var stillTouching = new HashSet<int>();
+            nextTouchingActors.Clear();
             foreach (var state in PlayerState.All)
             {
                 if (state == null || state.photonView == null || state.photonView.IsMine) continue;
@@ -38,14 +39,16 @@ namespace HorrorTag.Modes
                 if (WithinContact(avatar))
                 {
                     int actor = state.photonView.OwnerActorNr;
-                    stillTouching.Add(actor);
+                    nextTouchingActors.Add(actor);
                     if (!touchingActors.Contains(actor))
                         manager.RequestTag(actor);
                 }
             }
 
-            touchingActors.Clear();
-            foreach (int actor in stillTouching) touchingActors.Add(actor);
+            var previous = touchingActors;
+            touchingActors = nextTouchingActors;
+            nextTouchingActors = previous;
+            nextTouchingActors.Clear();
         }
 
         bool WithinContact(NetworkAvatar avatar)
