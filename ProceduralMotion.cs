@@ -19,8 +19,10 @@ namespace HorrorTag.AI
         {
             if (body == null) body = transform;
             basePos = body.localPosition; baseRot = body.localRotation;
-            limbBase = new Quaternion[limbs.Length];
-            for (int i = 0; i < limbs.Length; i++) limbBase[i] = limbs[i].localRotation;
+            int count = limbs == null ? 0 : limbs.Length;
+            limbBase = new Quaternion[count];
+            for (int i = 0; i < count; i++)
+                if (limbs[i] != null) limbBase[i] = limbs[i].localRotation;
         }
 
         void Update()
@@ -34,8 +36,9 @@ namespace HorrorTag.AI
             if (twitch > 0f && k > 0.05f) body.localPosition += Random.insideUnitSphere * (twitch * k);
             body.localRotation = baseRot * Quaternion.Euler(0f, 0f, Mathf.Sin(phase) * swayDegrees * (0.3f + k));
 
-            for (int i = 0; i < limbs.Length; i++)
-                limbs[i].localRotation = limbBase[i] * Quaternion.Euler(Mathf.Sin(phase + i * Mathf.PI) * limbSwing * (0.15f + k), 0f, 0f);
+            for (int i = 0; limbs != null && i < limbs.Length; i++)
+                if (limbs[i] != null)
+                    limbs[i].localRotation = limbBase[i] * Quaternion.Euler(Mathf.Sin(phase + i * Mathf.PI) * limbSwing * (0.15f + k), 0f, 0f);
         }
     }
 }
