@@ -1,29 +1,66 @@
+using System.Collections.Generic;
 using Photon.Pun;
 using UnityEngine;
 using HorrorTag.Net;
 
 namespace HorrorTag.Modes
 {
-    /// Put this on each local hand anchor with a small SphereCollider (Is Trigger).
-    /// Only the owning player's hands can request a tag; the Master Client checks the distance.
-    [RequireComponent(typeof(Collider))]
+    /// Attach one to each local hand anchor. It checks the network avatars directly,
+    /// so it does not depend on colliders being enabled on cosmetic avatar meshes.
     public class ModeTagTrigger : MonoBehaviour
     {
-        void Reset()
+        public Transform localHand;
+        [Min(0.05f)] public float contactRadius = 0.18f;
+
+        readonly HashSet<int> touchingActors = new HashSet<int>();
+
+        void Awake()
         {
-            var c = GetComponent<Collider>();
-            c.isTrigger = true;
+            if (localHand == null) localHand = transform;
         }
 
-        void OnTriggerEnter(Collider other)
+        void Update()
         {
-            if (!PhotonNetwork.InRoom || GameModeManager.Instance == null ||
-                !GameModeManager.Instance.CanLocalPlayerTag()) return;
+            var manager = GameModeManager.Instance;
+            if (!PhotonNetwork.InRoom || manager == null || !manager.CanLocalPlayerTag())
+            {
+                touchingActors.Clear();
+                return;
+            }
 
-            var avatar = other.GetComponentInParent<NetworkAvatar>();
-            if (avatar == null || avatar.photonView == null || avatar.photonView.IsMine) return;
+            var stillTouching = new HashSet<int>();
+            foreach (var state in PlayerState.All)
+            {
+                if (state == null || state.photonView == null || state.photonView.IsMine) continue;
+                var avatar = state.GetComponent<NetworkAvatar>();
+                if (avatar == null) continue;
 
-            GameModeManager.Instance.RequestTag(avatar.photonView.OwnerActorNr);
+                if (WithinContact(avatar))
+                {
+                    int actor = state.photonView.OwnerActorNr;
+                    stillTouching.Add(actor);
+                    if (!touchingActors.Contains(actor))
+                        manager.RequestTag(actor);
+                }
+            }
+
+            touchingActors.Clear();
+            foreach (int actor in stillTouching) touchingActors.Add(actor);
+        }
+
+        bool WithinContact(NetworkAvatar avatar)
+        {
+            float radiusSq = contactRadius * contactRadius;
+            Vector3 hand = localHand.position;
+
+            if (avatar.headVisual != null &&
+                (avatar.headVisual.position - hand).sqrMagnitude <= radiusSq) return true;
+            if (avatar.leftHandVisual != null &&
+                (avatar.leftHandVisual.position - hand).sqrMagnitude <= radiusSq) return true;
+            if (avatar.rightHandVisual != null &&
+                (avatar.rightHandVisual.position - hand).sqrMagnitude <= radiusSq) return true;
+
+            return false;
         }
     }
 }
