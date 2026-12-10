@@ -52,9 +52,11 @@ namespace HorrorTag.Meta
                 case ItemType.Keycard2: reward = keycardXP; break;
                 case ItemType.Battery: reward = batteryXP; break;
                 case ItemType.Evidence:
-                    reward = evidenceXP;
                     if (PlayerProfile.RecordEvidence(evidenceId))
+                    {
+                        reward = evidenceXP;
                         Debug.Log("New evidence added to your collection: " + evidenceId);
+                    }
                     break;
             }
 
