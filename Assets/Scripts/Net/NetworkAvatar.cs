@@ -17,7 +17,7 @@ namespace HorrorTag.Net
         public Renderer[] allRenderers;
         public float smoothing = 14f;
 
-        public Vector3 HeadPosition => headVisual.position;
+        public Vector3 HeadPosition => headVisual != null ? headVisual.position : transform.position + Vector3.up * 1.5f;
 
         GorillaLocomotion loco;
         Vector3 nHP, nLP, nRP; Quaternion nHR, nLR, nRR;
@@ -29,7 +29,9 @@ namespace HorrorTag.Net
             {
                 loco = GorillaLocomotion.Instance;
                 if (loco == null) { enabled = false; return; }
-                foreach (var g in hideForOwner) g.SetActive(false);
+                if (hideForOwner != null)
+                    foreach (var g in hideForOwner)
+                        if (g != null) g.SetActive(false);
                 loco.HandTouched += OnLocalSlap;
             }
         }
@@ -40,9 +42,9 @@ namespace HorrorTag.Net
         {
             if (photonView.IsMine)
             {
-                headVisual.SetPositionAndRotation(loco.head.position, loco.head.rotation);
-                leftHandVisual.SetPositionAndRotation(loco.leftHand.position, loco.leftHand.rotation);
-                rightHandVisual.SetPositionAndRotation(loco.rightHand.position, loco.rightHand.rotation);
+                if (headVisual != null) headVisual.SetPositionAndRotation(loco.head.position, loco.head.rotation);
+                if (leftHandVisual != null) leftHandVisual.SetPositionAndRotation(loco.leftHand.position, loco.leftHand.rotation);
+                if (rightHandVisual != null) rightHandVisual.SetPositionAndRotation(loco.rightHand.position, loco.rightHand.rotation);
                 return;
             }
             if (!gotFirst) return;
@@ -58,7 +60,12 @@ namespace HorrorTag.Net
             else t.SetPositionAndRotation(Vector3.Lerp(t.position, p, k), Quaternion.Slerp(t.rotation, r, k));
         }
 
-        public void SetVisible(bool v) { foreach (var r in allRenderers) r.enabled = v; }
+        public void SetVisible(bool v)
+        {
+            if (allRenderers == null) return;
+            foreach (var r in allRenderers)
+                if (r != null) r.enabled = v;
+        }
 
         public void OnPhotonSerializeView(PhotonStream s, PhotonMessageInfo info)
         {
