@@ -1,6 +1,7 @@
 using Photon.Pun;
 using UnityEngine;
 using HorrorTag.Core;
+using HorrorTag.Net;
 
 namespace HorrorTag.Horror
 {
@@ -36,8 +37,14 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Request(int actor)
+        void RPC_Request(int actor, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.IsMasterClient || !ValidRequest(actor, info)) return;
+            var player = FindPlayer(actor);
+            var avatar = player != null ? player.GetComponent<NetworkAvatar>() : null;
+            if (player == null || player.IsDown || player.IsHidden || avatar == null ||
+                Vector3.Distance(avatar.HeadPosition, transform.position) > 3f) return;
+
             var om = ObjectiveManager.Instance;
             if (om != null && om.ServerTryPower(powerGroup, fusesNeeded))
                 photonView.RPC(nameof(RPC_Started), RpcTarget.All);
@@ -46,6 +53,20 @@ namespace HorrorTag.Horror
                 var p = PhotonNetwork.CurrentRoom.GetPlayer(actor);
                 if (p != null) photonView.RPC(nameof(RPC_Denied), p);
             }
+        }
+
+        bool ValidRequest(int actor, PhotonMessageInfo info)
+        {
+            return PhotonNetwork.OfflineMode ||
+                   (info.Sender != null && info.Sender.ActorNumber == actor &&
+                    PhotonNetwork.CurrentRoom != null && PhotonNetwork.CurrentRoom.GetPlayer(actor) != null);
+        }
+
+        static PlayerState FindPlayer(int actor)
+        {
+            foreach (var p in PlayerState.All)
+                if (p != null && p.photonView != null && p.photonView.OwnerActorNr == actor) return p;
+            return null;
         }
 
         [PunRPC]
