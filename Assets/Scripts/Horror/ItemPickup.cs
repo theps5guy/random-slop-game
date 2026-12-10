@@ -56,8 +56,11 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Collected(int actor)
+        void RPC_Collected(int actor, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             taken = true;
             if (actor == PhotonNetwork.LocalPlayer.ActorNumber)
             {
