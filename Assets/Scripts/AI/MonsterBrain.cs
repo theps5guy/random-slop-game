@@ -207,7 +207,8 @@ namespace HorrorTag.AI
                 bool lightOn = flashlight != null && flashlight.IsOn;
                 float senseScale = HorrorIntensity.MonsterSenses;
                 float closeRange = profile.closeSenseRange * senseScale;
-                float range = lightOn && profile.drawnToLight
+                bool visionAllowed = !profile.drawnToLight || lightOn;
+                float range = profile.drawnToLight && lightOn
                     ? profile.lightSightRange * senseScale
                     : profile.sightRange * senseScale;
 
@@ -215,18 +216,14 @@ namespace HorrorTag.AI
                 if (!detected && !lightOn && distance <= profile.blindRange * senseScale)
                     detected = true;
 
-                if (!detected && distance <= range)
+                if (!detected && visionAllowed && distance <= range)
                 {
                     Vector3 direction = (head - origin).normalized;
                     float angle = Vector3.Angle(transform.forward, direction);
                     if (angle <= profile.sightAngle * 0.5f &&
-                        !Physics.Linecast(origin, head, sightMask, QueryTriggerInteraction.Ignore))
+                        HasClearLineOfSight(origin, head, p))
                         detected = true;
                 }
-
-                if (lightOn && profile.drawnToLight && distance <= range &&
-                    !Physics.Linecast(origin, head, sightMask, QueryTriggerInteraction.Ignore))
-                    detected = true;
 
                 if (detected && distance < bestDistance)
                 {
@@ -237,10 +234,32 @@ namespace HorrorTag.AI
             return best;
         }
 
+        bool HasClearLineOfSight(Vector3 origin, Vector3 targetPosition, PlayerState target)
+        {
+            Vector3 delta = targetPosition - origin;
+            float distance = delta.magnitude;
+            if (distance <= 0.01f) return true;
+
+            var hits = Physics.RaycastAll(origin, delta / distance, distance, sightMask,
+                                          QueryTriggerInteraction.Ignore);
+            foreach (var hit in hits)
+            {
+                if (hit.collider == null) continue;
+                Transform hitTransform = hit.collider.transform;
+                if (hitTransform == transform || hitTransform.IsChildOf(transform) ||
+                    hitTransform == target.transform || hitTransform.IsChildOf(target.transform))
+                    continue;
+                return false;
+            }
+            return true;
+        }
+
         static Vector3 GetHeadPosition(PlayerState p)
         {
             var avatar = p.GetComponent<NetworkAvatar>();
-            return avatar != null ? avatar.HeadPosition : p.transform.position + Vector3.up * 1.5f;
+            return avatar != null && avatar.headVisual != null
+                ? avatar.HeadPosition
+                : p.transform.position + Vector3.up * 1.5f;
         }
 
         void UpdatePatrol()
