@@ -47,17 +47,22 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_RequestEnter(int actor)
+        void RPC_RequestEnter(int actor, PhotonMessageInfo info)
         {
-            if (OccupantActor != 0) return;
+            if (!PhotonNetwork.IsMasterClient || !ValidRequest(actor, info) || OccupantActor != 0) return;
+            var player = FindPlayer(actor);
+            var avatar = player != null ? player.GetComponent<NetworkAvatar>() : null;
+            if (player == null || player.IsDown || player.IsHidden || avatar == null ||
+                Vector3.Distance(avatar.HeadPosition, transform.position) > 2.5f) return;
             OccupantActor = actor;     // claim at once on the master so two players can't both get in
             photonView.RPC(nameof(RPC_SetOccupant), RpcTarget.AllBuffered, actor);
         }
 
         [PunRPC]
-        void RPC_RequestExit(int actor)
+        void RPC_RequestExit(int actor, PhotonMessageInfo info)
         {
-            if (OccupantActor == actor) photonView.RPC(nameof(RPC_SetOccupant), RpcTarget.AllBuffered, 0);
+            if (PhotonNetwork.IsMasterClient && ValidRequest(actor, info) && OccupantActor == actor)
+                photonView.RPC(nameof(RPC_SetOccupant), RpcTarget.AllBuffered, 0);
         }
 
         /// Master only. Monsters (Section 3) use this to drag someone out.
@@ -67,9 +72,27 @@ namespace HorrorTag.Horror
                 photonView.RPC(nameof(RPC_SetOccupant), RpcTarget.AllBuffered, 0);
         }
 
-        [PunRPC]
-        void RPC_SetOccupant(int actor)
+        bool ValidRequest(int actor, PhotonMessageInfo info)
         {
+            return PhotonNetwork.OfflineMode ||
+                   (info.Sender != null && info.Sender.ActorNumber == actor &&
+                    PhotonNetwork.CurrentRoom != null && PhotonNetwork.CurrentRoom.GetPlayer(actor) != null);
+        }
+
+        static PlayerState FindPlayer(int actor)
+        {
+            foreach (var p in PlayerState.All)
+                if (p != null && p.photonView != null && p.photonView.OwnerActorNr == actor) return p;
+            return null;
+        }
+
+        [PunRPC]
+        void RPC_SetOccupant(int actor, PhotonMessageInfo info)
+        {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
+
             int prev = OccupantActor;
             OccupantActor = actor;
             if (actor == Me)
