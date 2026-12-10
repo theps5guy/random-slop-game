@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Photon.Pun;
 using UnityEngine;
 using HorrorTag.Core;
+using HorrorTag.Net;
 
 namespace HorrorTag.Horror
 {
@@ -65,8 +66,14 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Request(bool open, int actor)
+        void RPC_Request(bool open, int actor, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.IsMasterClient || !ValidRequest(actor, info)) return;
+            var player = FindPlayer(actor);
+            var avatar = player != null ? player.GetComponent<NetworkAvatar>() : null;
+            if (player == null || player.IsDown || player.IsHidden || avatar == null ||
+                Vector3.Distance(avatar.HeadPosition, transform.position) > 3f) return;
+
             if (IsLocked())
             {
                 var p = PhotonNetwork.CurrentRoom.GetPlayer(actor);
@@ -74,6 +81,20 @@ namespace HorrorTag.Horror
                 return;
             }
             ServerSet(open, false);
+        }
+
+        bool ValidRequest(int actor, PhotonMessageInfo info)
+        {
+            return PhotonNetwork.OfflineMode ||
+                   (info.Sender != null && info.Sender.ActorNumber == actor &&
+                    PhotonNetwork.CurrentRoom != null && PhotonNetwork.CurrentRoom.GetPlayer(actor) != null);
+        }
+
+        static PlayerState FindPlayer(int actor)
+        {
+            foreach (var p in PlayerState.All)
+                if (p != null && p.photonView != null && p.photonView.OwnerActorNr == actor) return p;
+            return null;
         }
 
         /// Master only. Monsters and events use this too. loud = slam.
