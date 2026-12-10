@@ -31,6 +31,9 @@ namespace HorrorTag.Meta
             DontDestroyOnLoad(gameObject);
         }
 
+        void OnEnable() { PlayerState.HiddenChanged += OnPlayerHiddenChanged; }
+        void OnDisable() { PlayerState.HiddenChanged -= OnPlayerHiddenChanged; }
+
         public bool IsBlocked(int actorNumber) => blocked.Contains(actorNumber);
         public bool IsMuted(int actorNumber) => muted.Contains(actorNumber);
 
@@ -41,7 +44,7 @@ namespace HorrorTag.Meta
             if (value) blocked.Add(actorNumber);
             else blocked.Remove(actorNumber);
 
-            RefreshAvatarVisibility(actorNumber, !value);
+            RefreshAvatarVisibility(actorNumber);
         }
 
         public void SetMuted(int actorNumber, bool value)
@@ -77,18 +80,26 @@ namespace HorrorTag.Meta
             {
                 if (state == null || state.photonView == null) continue;
                 int actor = state.photonView.OwnerActorNr;
-                RefreshAvatarVisibility(actor, !blocked.Contains(actor));
+                RefreshAvatarVisibility(actor);
             }
         }
 
-        void RefreshAvatarVisibility(int actorNumber, bool visible)
+        void RefreshAvatarVisibility(int actorNumber)
         {
             foreach (var state in PlayerState.All)
             {
                 if (state == null || state.photonView == null || state.photonView.OwnerActorNr != actorNumber) continue;
                 var avatar = state.GetComponent<NetworkAvatar>();
-                if (avatar != null) avatar.SetVisible(visible);
+                if (avatar != null) avatar.SetVisible(!blocked.Contains(actorNumber) && !state.IsHidden);
             }
+        }
+
+        void OnPlayerHiddenChanged(PlayerState state, bool hidden)
+        {
+            if (state == null || state.photonView == null) return;
+            var avatar = state.GetComponent<NetworkAvatar>();
+            if (avatar != null)
+                avatar.SetVisible(!hidden && !blocked.Contains(state.photonView.OwnerActorNr));
         }
 
         public override void OnLeftRoom()
