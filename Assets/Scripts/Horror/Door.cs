@@ -28,6 +28,12 @@ namespace HorrorTag.Horror
 
         void Awake()
         {
+            if (panel == null)
+            {
+                Debug.LogError("Door: assign the hinged panel Transform.", this);
+                enabled = false;
+                return;
+            }
             closedRot = panel.localRotation;
             openRot = closedRot * Quaternion.Euler(0, openAngle, 0);
             IsOpen = startOpen;
