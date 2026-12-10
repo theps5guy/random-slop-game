@@ -184,7 +184,7 @@ namespace HorrorTag.Modes
                 ? sourceActor == ItActor
                 : infected.Contains(sourceActor);
 
-            if (!sourceCanTag || infected.Contains(targetActor)) return;
+            if (!sourceCanTag || (Mode != GameModeType.Tag && infected.Contains(targetActor))) return;
 
             var source = FindAvatar(sourceActor);
             var target = FindAvatar(targetActor);
