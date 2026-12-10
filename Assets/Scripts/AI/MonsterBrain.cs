@@ -52,6 +52,7 @@ namespace HorrorTag.AI
         Vector3 networkPosition;
         Quaternion networkRotation;
         bool gotNetworkState;
+        readonly RaycastHit[] sightHits = new RaycastHit[24];
 
         HidingSpot checkingSpot;
         float checkingSince;
@@ -245,12 +246,13 @@ namespace HorrorTag.AI
             float distance = delta.magnitude;
             if (distance <= 0.01f) return true;
 
-            var hits = Physics.RaycastAll(origin, delta / distance, distance, sightMask,
-                                          QueryTriggerInteraction.Ignore);
-            foreach (var hit in hits)
+            int count = Physics.RaycastNonAlloc(origin, delta / distance, sightHits, distance,
+                                                sightMask, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
             {
-                if (hit.collider == null) continue;
-                Transform hitTransform = hit.collider.transform;
+                var collider = sightHits[i].collider;
+                if (collider == null) continue;
+                Transform hitTransform = collider.transform;
                 if (hitTransform == transform || hitTransform.IsChildOf(transform) ||
                     hitTransform == target.transform || hitTransform.IsChildOf(target.transform))
                     continue;
