@@ -70,15 +70,21 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Started()
+        void RPC_Started(PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             if (startClip != null) AudioSource.PlayClipAtPoint(startClip, transform.position, HorrorIntensity.LoudSfx);
             NoiseSystem.Emit(transform.position, 1f);
         }
 
         [PunRPC]
-        void RPC_Denied()
+        void RPC_Denied(PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             if (deniedClip != null) AudioSource.PlayClipAtPoint(deniedClip, transform.position, HorrorIntensity.LoudSfx);
         }
     }
