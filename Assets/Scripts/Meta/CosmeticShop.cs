@@ -28,7 +28,7 @@ namespace HorrorTag.Meta
 
         void Start()
         {
-            if (catalog == null || catalog.items == null) return;
+            if (catalog == null || catalog.items == null || itemButtons == null) return;
             for (int i = 0; i < itemButtons.Length; i++)
             {
                 int index = i;
@@ -50,6 +50,12 @@ namespace HorrorTag.Meta
             var item = SelectedItem();
             if (item == null) return;
 
+            if (string.IsNullOrWhiteSpace(item.id) || item.coinPrice < 0)
+            {
+                SetStatus("This cosmetic has invalid catalog settings.");
+                return;
+            }
+
             if (PlayerProfile.IsCosmeticUnlocked(item.id))
             {
                 SetStatus("Already unlocked.");
@@ -62,7 +68,12 @@ namespace HorrorTag.Meta
                 return;
             }
 
-            PlayerProfile.UnlockCosmetic(item.id);
+            if (!PlayerProfile.UnlockCosmetic(item.id))
+            {
+                PlayerProfile.AddCoins(item.coinPrice);
+                SetStatus("Could not unlock this cosmetic; coins were returned.");
+                return;
+            }
             SetStatus(item.displayName + " unlocked!");
             Refresh();
         }
@@ -97,6 +108,7 @@ namespace HorrorTag.Meta
             if (balanceLabel != null) balanceLabel.text = "Coins: " + PlayerProfile.Coins;
             if (catalog == null || catalog.items == null) return;
 
+            if (itemButtons == null) return;
             for (int i = 0; i < itemButtons.Length; i++)
             {
                 if (i >= catalog.items.Length) break;
@@ -140,7 +152,7 @@ namespace HorrorTag.Meta
         NetworkAvatar FindLocalAvatar()
         {
             foreach (var state in PlayerState.All)
-                if (state != null && state.photonView.IsMine)
+                if (state != null && state.photonView != null && state.photonView.IsMine)
                     return state.GetComponent<NetworkAvatar>();
             return null;
         }
