@@ -37,29 +37,74 @@ namespace HorrorTag.Net
             if (photonView.IsMine && IsDown && !reviveSent && Time.time - downTime > autoReviveSeconds)
             {
                 reviveSent = true;
-                photonView.RPC(nameof(RPC_SetDown), RpcTarget.AllBuffered, false);
+                RequestRevive(photonView.OwnerActorNr);
             }
         }
 
         /// Owner only.
-        public void SetHidden(bool h) { photonView.RPC(nameof(RPC_SetHidden), RpcTarget.AllBuffered, h); }
+        public void SetHidden(bool h)
+        {
+            if (photonView.IsMine)
+                photonView.RPC(nameof(RPC_SetHidden), RpcTarget.AllBuffered, h);
+        }
 
-        /// Monsters call this (Section 3).
-        public void Down() { if (!IsDown) photonView.RPC(nameof(RPC_SetDown), RpcTarget.AllBuffered, true); }
+        /// Monster AI calls this on the Master Client only.
+        public void Down()
+        {
+            if (PhotonNetwork.IsMasterClient && !IsDown)
+                photonView.RPC(nameof(RPC_SetDown), RpcTarget.AllBuffered, true);
+        }
+
+        void RequestRevive(int targetActor)
+        {
+            if (!PhotonNetwork.InRoom || PhotonNetwork.LocalPlayer == null) return;
+            photonView.RPC(nameof(RPC_RequestRevive), RpcTarget.MasterClient,
+                targetActor, PhotonNetwork.LocalPlayer.ActorNumber);
+        }
 
         [PunRPC]
-        void RPC_SetHidden(bool h)
+        void RPC_RequestRevive(int targetActor, int reviverActor, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.IsMasterClient || !IsDown ||
+                targetActor != photonView.OwnerActorNr) return;
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || info.Sender.ActorNumber != reviverActor)) return;
+
+            PlayerState reviver = null;
+            foreach (var p in All)
+                if (p != null && p.photonView != null && p.photonView.OwnerActorNr == reviverActor)
+                { reviver = p; break; }
+
+            if (reviver == null) return;
+            if (reviverActor != targetActor)
+            {
+                var reviverAvatar = reviver.GetComponent<NetworkAvatar>();
+                var targetAvatar = GetComponent<NetworkAvatar>();
+                if (reviver.IsDown || reviver.IsHidden || reviverAvatar == null || targetAvatar == null ||
+                    Vector3.Distance(reviverAvatar.HeadPosition, targetAvatar.HeadPosition) > 2.5f) return;
+            }
+
+            photonView.RPC(nameof(RPC_SetDown), RpcTarget.AllBuffered, false);
+        }
+
+        [PunRPC]
+        void RPC_SetHidden(bool h, PhotonMessageInfo info)
+        {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || info.Sender.ActorNumber != photonView.OwnerActorNr)) return;
             IsHidden = h;
             HiddenChanged?.Invoke(this, h);
-            if (!photonView.IsMine) avatar.SetVisible(!h);
+            if (!photonView.IsMine && avatar != null) avatar.SetVisible(!h);
             else if (h && flashlight != null) flashlight.ForceOff();
             RefreshLock();
         }
 
         [PunRPC]
-        void RPC_SetDown(bool d)
+        void RPC_SetDown(bool d, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             IsDown = d; downTime = Time.time; reviveSent = false;
             if (!d) ImmuneUntil = Time.time + 5f;
             RefreshLock();
@@ -74,6 +119,6 @@ namespace HorrorTag.Net
         // Teammates revive you by pressing trigger near your avatar (needs the ReviveZone trigger).
         public string Prompt => "Help up";
         public bool CanInteract() { return IsDown && !photonView.IsMine; }
-        public void Interact() { photonView.RPC(nameof(RPC_SetDown), RpcTarget.AllBuffered, false); }
+        public void Interact() { RequestRevive(photonView.OwnerActorNr); }
     }
 }
