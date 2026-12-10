@@ -46,8 +46,11 @@ namespace HorrorTag.Net
         }
 
         [PunRPC]
-        void RPC_SetState(int s, double end)
+        void RPC_SetState(int s, double end, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             transitioning = false;
             State = (RoundState)s; stateStart = PhotonNetwork.Time; stateEnd = end;
             StateChanged?.Invoke(State);
