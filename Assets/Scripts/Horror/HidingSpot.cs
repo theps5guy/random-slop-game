@@ -23,7 +23,7 @@ namespace HorrorTag.Horror
         public bool Occupied => OccupantActor != 0;
         float enterTime;
 
-        static int Me => PhotonNetwork.LocalPlayer.ActorNumber;
+        static int Me => PhotonNetwork.LocalPlayer != null ? PhotonNetwork.LocalPlayer.ActorNumber : -1;
 
         public string Prompt => Occupied ? "Occupied" : "Hide";
 
@@ -97,14 +97,17 @@ namespace HorrorTag.Horror
             OccupantActor = actor;
             if (actor == Me)
             {
-                GorillaLocomotion.Instance.Teleport(insidePoint.position);
-                PlayerState.Local.SetHidden(true);
-                if (enterClip != null) AudioSource.PlayClipAtPoint(enterClip, insidePoint.position, 0.6f);
+                if (GorillaLocomotion.Instance != null && insidePoint != null)
+                    GorillaLocomotion.Instance.Teleport(insidePoint.position);
+                if (PlayerState.Local != null) PlayerState.Local.SetHidden(true);
+                if (enterClip != null && insidePoint != null)
+                    AudioSource.PlayClipAtPoint(enterClip, insidePoint.position, 0.6f);
             }
             else if (actor == 0 && prev == Me)
             {
-                PlayerState.Local.SetHidden(false);
-                GorillaLocomotion.Instance.Teleport(exitPoint.position);
+                if (PlayerState.Local != null) PlayerState.Local.SetHidden(false);
+                if (GorillaLocomotion.Instance != null && exitPoint != null)
+                    GorillaLocomotion.Instance.Teleport(exitPoint.position);
             }
         }
 
