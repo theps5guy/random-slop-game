@@ -107,6 +107,9 @@ namespace HorrorTag.Horror
         [PunRPC]
         void RPC_Set(bool open, bool loud, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || PhotonNetwork.MasterClient == null ||
+                 info.Sender.ActorNumber != PhotonNetwork.MasterClient.ActorNumber)) return;
             IsOpen = open;
             if (PhotonNetwork.Time - info.SentServerTime > 1.0) return;   // late joiner replay: no sound
             Play(loud ? slamClip : (open ? openClip : closeClip));
