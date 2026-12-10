@@ -89,7 +89,11 @@ namespace HorrorTag.AI
             }
 
             // Scene-placed PhotonViews are controlled by the Master Client.
-            if (PhotonNetwork.IsMasterClient) ConfigureAuthority();
+            if (PhotonNetwork.IsMasterClient)
+            {
+                ConfigureAuthority();
+                SnapAgentToNavMesh();
+            }
             else if (agent != null) agent.enabled = false;
 
             EnterState(MonsterState.Idle);
@@ -115,7 +119,8 @@ namespace HorrorTag.AI
                 return;
             }
 
-            if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
+            if (agent == null || !agent.enabled) return;
+            if (!agent.isOnNavMesh && !SnapAgentToNavMesh()) return;
 
             agent.speed = (State == MonsterState.Chase ? profile.runSpeed : profile.walkSpeed)
                           * HorrorIntensity.MonsterSpeed;
@@ -450,6 +455,15 @@ namespace HorrorTag.AI
             }
         }
 
+        bool SnapAgentToNavMesh()
+        {
+            if (agent == null || !agent.enabled) return false;
+            if (agent.isOnNavMesh) return true;
+            if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+                return agent.Warp(hit.position);
+            return false;
+        }
+
         void SetDestination(Vector3 point)
         {
             if (agent == null || !agent.enabled || !agent.isOnNavMesh) return;
@@ -514,6 +528,7 @@ namespace HorrorTag.AI
             {
                 // The new master resumes control of the scene-placed monster.
                 ConfigureAuthority();
+                SnapAgentToNavMesh();
                 if (State == MonsterState.Chase && TargetActor != 0) lastSeenTime = Time.time;
             }
             else if (agent != null && agent.enabled)
