@@ -17,6 +17,7 @@ namespace HorrorTag.AI
 
         void Start()
         {
+            if (body == null && transform.childCount > 0) body = transform.GetChild(0);
             if (body == null) body = transform;
             basePos = body.localPosition; baseRot = body.localRotation;
             int count = limbs == null ? 0 : limbs.Length;
@@ -31,10 +32,14 @@ namespace HorrorTag.AI
             float k = brain != null ? Mathf.Clamp01(brain.Speed / run) : 0f;
             phase += Time.deltaTime * bobFrequency * (0.4f + k * 2f);
 
-            float breath = Mathf.Sin(Time.time * 1.3f) * idleBreath;
-            body.localPosition = basePos + Vector3.up * (Mathf.Sin(phase * 2f) * bobAmplitude * (0.2f + k) + breath);
-            if (twitch > 0f && k > 0.05f) body.localPosition += Random.insideUnitSphere * (twitch * k);
-            body.localRotation = baseRot * Quaternion.Euler(0f, 0f, Mathf.Sin(phase) * swayDegrees * (0.3f + k));
+            // Animate a visual child, never the NavMeshAgent root itself.
+            if (body != transform)
+            {
+                float breath = Mathf.Sin(Time.time * 1.3f) * idleBreath;
+                body.localPosition = basePos + Vector3.up * (Mathf.Sin(phase * 2f) * bobAmplitude * (0.2f + k) + breath);
+                if (twitch > 0f && k > 0.05f) body.localPosition += Random.insideUnitSphere * (twitch * k);
+                body.localRotation = baseRot * Quaternion.Euler(0f, 0f, Mathf.Sin(phase) * swayDegrees * (0.3f + k));
+            }
 
             for (int i = 0; limbs != null && i < limbs.Length; i++)
                 if (limbs[i] != null)
