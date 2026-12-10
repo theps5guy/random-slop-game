@@ -55,6 +55,7 @@ namespace HorrorTag.Modes
             if (!Enum.TryParse(modeName, true, out GameModeType parsed))
                 parsed = GameModeType.Horror;
             Mode = parsed;
+            RefreshFromRoom();
 
             // The original RoundManager owns the Horror escape round. Do not run two timers.
             var round = FindObjectOfType<RoundManager>();
@@ -70,15 +71,12 @@ namespace HorrorTag.Modes
 
             if (PhotonNetwork.IsMasterClient)
                 BeginWhenReady();
-            else
-                RefreshFromRoom();
+            
         }
 
         void Update()
         {
             if (Mode == GameModeType.Horror || Mode == GameModeType.Social || !PhotonNetwork.InRoom) return;
-            RefreshFromRoom();
-
             if (!IsRunning)
             {
                 double start = GetDouble(StartedKey);
@@ -119,6 +117,8 @@ namespace HorrorTag.Modes
             int first = PhotonNetwork.PlayerList[UnityEngine.Random.Range(0, PhotonNetwork.PlayerList.Length)].ActorNumber;
             startRequested = true;
             double start = PhotonNetwork.Time + startDelay;
+            infected.Clear();
+            infected.Add(first);
             var props = new Hashtable
             {
                 { StartedKey, start },
@@ -147,6 +147,7 @@ namespace HorrorTag.Modes
 
         public override void OnMasterClientSwitched(Player newMasterClient)
         {
+            RefreshFromRoom();
             if (newMasterClient.IsLocal && Mode != GameModeType.Horror && Mode != GameModeType.Social &&
                 GetDouble(StartedKey) <= 0)
                 BeginWhenReady();
