@@ -91,8 +91,10 @@ namespace HorrorTag.Net
         }
 
         [PunRPC]
-        void RPC_Slap(int surface, Vector3 pos)
+        void RPC_Slap(int surface, Vector3 pos, PhotonMessageInfo info)
         {
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || info.Sender.ActorNumber != photonView.OwnerActorNr)) return;
             SurfaceAudio.Play((SurfaceType)surface, pos, 0.8f);   // distant footsteps from teammates
             NoiseSystem.Emit(pos, 0.2f);                          // master's monsters hear it
         }
