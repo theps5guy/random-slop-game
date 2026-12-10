@@ -36,6 +36,11 @@ namespace HorrorTag.Net
                     if (codeLabel != null) codeLabel.text = "CODE: " + code;
                     break;
                 case PadAction.JoinPrivate:
+                    if (dials == null || dials.Length != 4)
+                    {
+                        if (statusLabel != null) statusLabel.text = "This join pad needs four code dials.";
+                        return;
+                    }
                     var c = new char[dials.Length];
                     for (int i = 0; i < dials.Length; i++) c[i] = dials[i].Letter;
                     net.JoinPrivate(new string(c));
