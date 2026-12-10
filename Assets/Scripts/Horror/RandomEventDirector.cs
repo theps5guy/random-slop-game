@@ -58,7 +58,12 @@ namespace HorrorTag.Horror
                 if (!d.IsOpen) continue;
                 bool near = false;
                 foreach (var p in PlayerState.All)
-                    if (Vector3.Distance(p.GetComponent<NetworkAvatar>().HeadPosition, d.transform.position) < doorSlamMinPlayerDistance) { near = true; break; }
+                {
+                    if (p == null) continue;
+                    var avatar = p.GetComponent<NetworkAvatar>();
+                    if (avatar != null && Vector3.Distance(avatar.HeadPosition, d.transform.position) < doorSlamMinPlayerDistance)
+                    { near = true; break; }
+                }
                 if (!near) open.Add(d);
             }
             if (open.Count == 0) return false;
