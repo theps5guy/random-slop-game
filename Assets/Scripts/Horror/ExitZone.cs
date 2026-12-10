@@ -50,9 +50,22 @@ namespace HorrorTag.Horror
         }
 
         [PunRPC]
-        void RPC_Inside(int actor, bool isInside)
+        void RPC_Inside(int actor, bool isInside, PhotonMessageInfo info)
         {
-            if (isInside) inside.Add(actor); else inside.Remove(actor);
+            if (!PhotonNetwork.OfflineMode &&
+                (info.Sender == null || info.Sender.ActorNumber != actor)) return;
+
+            // Trust the synchronized avatar position, not the client's claimed inside/outside flag.
+            foreach (var player in PlayerState.All)
+            {
+                if (player == null || player.photonView == null ||
+                    player.photonView.OwnerActorNr != actor) continue;
+                var avatar = player.GetComponent<NetworkAvatar>();
+                bool actuallyInside = avatar != null && zone != null && zone.bounds.Contains(avatar.HeadPosition);
+                if (actuallyInside) inside.Add(actor); else inside.Remove(actor);
+                return;
+            }
+            inside.Remove(actor);
         }
 
         public override void OnPlayerLeftRoom(Player p) { inside.Remove(p.ActorNumber); }
